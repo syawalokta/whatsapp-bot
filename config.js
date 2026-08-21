@@ -12,6 +12,11 @@ global.source = 'https://chat.whatsapp.com/KTKzQ3TBDCTGpSEfFUGmOR?s=cl&p=a&ilr=4
 global.wait = 'Loading...';
 global.eror = 'Terjadi Kesalahan...';
 
+global.betabotz = {
+	baseUrl: 'https://api.betabotz.eu.org/api',
+	apiKey: 'Btz-oktodev',
+};
+
 global.pakasir = {
 	slug: '',
 	apikey: '',

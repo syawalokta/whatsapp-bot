@@ -1,37 +1,48 @@
-let handler = async (m, { text, usedPrefix, command }) => {
+let handler = async (m, { text, usedPrefix, command, conn }) => {
 	try {
 		const input = m.quoted ? m.quoted.text : text;
-		const regex = /(https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/[a-zA-Z0-9_-]+\/?)/;
-		const parseUrl = input.match(regex)?.[0];
 
-		if (!parseUrl) throw `# Cara Penggunaan\n\n` + `> Masukkan URL Instagram untuk mengunduh konten\n\n` + `# Contoh Penggunaan\n` + `> *${usedPrefix + command} https://www.instagram.com/*`;
+		const regex =
+			/(https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|reels)\/[a-zA-Z0-9_-]+\/?)/i;
 
-		const res = await igdl(parseUrl);
+		const parseUrl = input?.match(regex)?.[0];
 
-		if (res.error) throw 'Gagal ambil konten dari Instagram~';
+		if (!parseUrl) {
+			throw (
+				`# cara penggunaan\n\n` +
+				`> masukkan url instagram untuk mengunduh konten\n\n` +
+				`# contoh penggunaan\n` +
+				`> *${usedPrefix + command} https://www.instagram.com/p/xxxxx/*`
+			);
+		}
 
-		const result = res.info;
+		const result = await igdl(parseUrl);
 
-		if (res.media_type === 'photo') {
-			if (result.length > 1) {
-				const medias = result.map((v) => ({
-					image: {
-						url: v.url,
-					},
-				}));
+		if (!result?.length) {
+			throw new Error('media instagram tidak ditemukan.');
+		}
 
-				await conn.sendAlbumMessage(m.chat, medias, { quoted: m });
-			}
+		for (const media of result) {
+			if (!media?._url) continue;
 
-			if (result.length === 1) {
-				conn.sendFile(m.chat, result[0].url, '', 'kyah', m);
-			}
-		} else {
-			conn.sendFile(m.chat, result[0].url, '', 'kyah', m);
+			await conn.sendFile(
+				m.chat,
+				media._url,
+				'',
+				'',
+				m
+			);
 		}
 	} catch (err) {
-		console.error('Instagram Error:', err.message);
-		m.reply('Ada error waktu ambil media IG-nya~');
+		console.error(
+			'instagram error:',
+			err?.message || err
+		);
+
+		await m.reply(
+			err?.message ||
+				'ada error waktu ambil media instagram-nya~'
+		);
 	}
 };
 
@@ -42,22 +53,49 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * instagram downloader
+ * provider: betabotz
+ */
 async function igdl(url) {
-	const res = await fetch('https://vdraw.ai/api/v1/instagram/ins-info', {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-		},
-		body: JSON.stringify({
-			url,
-			type: 'video',
-		}),
-	});
-
-	if (!res.ok) {
-		throw new Error(`HTTP error! Status: ${res.status}`);
+	if (!global.betabotz?.baseUrl) {
+		throw new Error(
+			'konfigurasi betabotz belum diatur.'
+		);
 	}
 
-	const json = await res.json();
-	return json?.data;
+	if (!global.betabotz?.apiKey) {
+		throw new Error(
+			'apikey betabotz belum diatur.'
+		);
+	}
+
+	const endpoint =
+		`${global.betabotz.baseUrl}/download/igdowloader` +
+		`?apikey=${encodeURIComponent(global.betabotz.apiKey)}` +
+		`&url=${encodeURIComponent(url)}`;
+
+	const response = await fetch(endpoint);
+
+	if (!response.ok) {
+		throw new Error(
+			`betabotz api error: ${response.status}`
+		);
+	}
+
+	const json = await response.json();
+
+	if (!json?.status) {
+		throw new Error(
+			json?.message || 'gagal mengambil media instagram.'
+		);
+	}
+
+	if (!Array.isArray(json.message)) {
+		throw new Error(
+			'response api betabotz tidak valid.'
+		);
+	}
+
+	return json.message;
 }

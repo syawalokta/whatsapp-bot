@@ -68,6 +68,7 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin }) =
 - welcome
 - detect
 - antidelete
+- autodownload
 ${
 	isOwner
 		? `
@@ -76,6 +77,7 @@ ${
 - public
 - anticall
 - gconly
+- autodownload
 `
 		: ''
 }
