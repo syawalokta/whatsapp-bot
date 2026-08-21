@@ -1,4 +1,4 @@
-let handler = async (m, { text, usedPrefix, command, conn }) => {
+let handler = async function (m, { text, usedPrefix, command }) {
 	try {
 		const input = m.quoted ? m.quoted.text : text;
 
@@ -19,13 +19,15 @@ let handler = async (m, { text, usedPrefix, command, conn }) => {
 		const result = await igdl(parseUrl);
 
 		if (!result?.length) {
-			throw new Error('media instagram tidak ditemukan.');
+			throw new Error(
+				'media instagram tidak ditemukan.'
+			);
 		}
 
 		for (const media of result) {
 			if (!media?._url) continue;
 
-			await conn.sendFile(
+			await this.sendFile(
 				m.chat,
 				media._url,
 				'',
@@ -53,10 +55,6 @@ handler.limit = true;
 
 export default handler;
 
-/**
- * instagram downloader
- * provider: betabotz
- */
 async function igdl(url) {
 	if (!global.betabotz?.baseUrl) {
 		throw new Error(
@@ -87,7 +85,9 @@ async function igdl(url) {
 
 	if (!json?.status) {
 		throw new Error(
-			json?.message || 'gagal mengambil media instagram.'
+			typeof json?.message === 'string'
+				? json.message
+				: 'gagal mengambil media instagram.'
 		);
 	}
 
