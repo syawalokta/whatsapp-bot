@@ -6,3 +6,4 @@ database.json
 push.sh
 .env
 data
+.tmp
