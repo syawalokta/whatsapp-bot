@@ -46,6 +46,15 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin }) =
 			if (!isOwner) return global.dfail('owner', m, conn);
 			settings.anticall = isEnable;
 			break;
+      case 'autodownload':
+      if (m.isGroup) {
+        if (!isAdmin) return global.dfail('admin', m, conn);
+      } else if (!isOwner) {
+        return global.dfail('owner', m, conn);
+      }
+
+	chat.autodownload = isEnable;
+	break;
 		default:
 			if (!/[01]/.test(command))
 				return m.reply(
