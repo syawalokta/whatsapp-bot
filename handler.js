@@ -178,7 +178,7 @@ export async function handler(chatUpdate) {
 					fail('private', m, this);
 					continue;
 				}
-				if (plugin.register == true && _user.registered == false) {
+				if (!_user?.registered && !isOwner && !/^(daftar|verify|reg(ister)?)$/i.test(command)) {
 					// Butuh daftar?
 					fail('unreg', m, this);
 					continue;
