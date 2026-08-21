@@ -2,7 +2,7 @@
   <img src="media/thumbnail.jpg" alt="ChiiBot Banner" width="400"/>
 </p>
 
-<h1 align="center">ChiiBot - Bot WhatsApp Multi-Device</h1>
+<h1 align="center">TopinzBot - Bot WhatsApp Multi-Device</h1>
 
 <p align="center">
   <a href="https://github.com/syawalokta/topinzbot"><img src="https://img.shields.io/github/stars/syawalokta/topinzbot?style=for-the-badge&logo=github&color=ffc107" alt="Stars"></a>
@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc"><img src="https://img.shields.io/badge/GROUP%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Group WhatsApp"></a>
-  <a href="https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L"><img src="https://img.shields.io/badge/CHANNEL%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Channel WhatsApp"></a>
+  <a href="https://chat.whatsapp.com/"><img src="https://img.shields.io/badge/GROUP%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Group WhatsApp"></a>
+  <a href="https://whatsapp.com/channel/"><img src="https://img.shields.io/badge/CHANNEL%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Channel WhatsApp"></a>
 </p>
 
 <p align="center">
-  <strong>ChiiBot</strong> adalah bot WhatsApp modern yang dibangun menggunakan <strong><a href="https://github.com/WhiskeySockets/Baileys">Baileys</a></strong> dengan dukungan Multi-Device. Bot ini dirancang untuk memberikan pengalaman yang mudah digunakan, ringan, dan mudah dikembangkan.
+  <strong>TopinzBot</strong> adalah bot WhatsApp modern yang dibangun menggunakan <strong><a href="https://github.com/WhiskeySockets/Baileys">Baileys</a></strong> dengan dukungan Multi-Device. Bot ini dirancang untuk memberikan pengalaman yang mudah digunakan, ringan, dan mudah dikembangkan.
 </p>
 
 ---
@@ -70,8 +70,8 @@ Pastikan sistem Anda memenuhi requirement berikut:
 1. **Clone repository ini:**
 
     ```bash
-    git clone https://github.com/AgusXzz/ChiiMD.git
-    cd ChiiMD
+    git clone https://github.com/syawalokta/whatsapp-bot.git
+    cd whatsapp-bot
     ```
 
 2. **Install dependensi:**
@@ -168,7 +168,7 @@ Anda dapat menyesuaikan berbagai aspek bot melalui file `config.js`:
 module.exports = {
 	owner: ['62xxx'], // Nomor owner
 	prefix: '.', // Prefix command
-	botName: 'ChiiBot',
+	botName: 'TopinzBot',
 	// ... konfigurasi lainnya
 };
 ```
@@ -185,7 +185,7 @@ module.exports = {
 ## 📂 Struktur Proyek
 
 ```
-ChiiMD/
+whatsapp-bot/
 ├── plugins/          # Folder utama untuk semua fitur bot
 │   ├── ai/          # Plugin AI (GPT, Deepseek, dll)
 │   ├── downloader/  # Plugin downloader
@@ -284,14 +284,14 @@ Proyek ini dilisensikan di bawah [MIT License](LICENSE). Anda bebas menggunakan,
 
 Jika Anda memiliki pertanyaan atau membutuhkan bantuan:
 
-- **Group WhatsApp:** [Join Group](https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc)
-- **Channel WhatsApp:** [Follow Channel](https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L)
-- **Issues:** [GitHub Issues](https://github.com/AgusXzz/ChiiMD/issues)
+- **Group WhatsApp:** [Join Group](https://chat.whatsapp.com/)
+- **Channel WhatsApp:** [Follow Channel](https://whatsapp.com/channel/)
+- **Issues:** [GitHub Issues](https://github.com/syawalokta/whatsapp-bot/issues)
 
 ---
 
 <p align="center">
-  <em>Dibuat dengan ❤️ oleh <a href="https://github.com/AgusXzz">AgusXzz</a></em>
+  <em>Dibuat dengan ❤️ oleh <a href="https://github.com/syawalokta">oktodev</a></em>
 </p>
 
 <p align="center">

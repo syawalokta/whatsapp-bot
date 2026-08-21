@@ -1,6 +1,6 @@
 {
-  "name": "chiibot",
-  "version": "2.0.0",
+  "name": "topinzbot",
+  "version": "1.5.0",
   "description": "Lightweight WhatsApp Multi-Device bot built with Baileys.",
   "main": "index.js",
   "type": "module",
@@ -46,11 +46,13 @@
     "better-sqlite3": "^12.5.0",
     "chalk": "^5.0.0",
     "cheerio": "^1.1.2",
+    "dotenv": "^17.4.2",
     "file-type": "^17.1.1",
     "fluent-ffmpeg": "^2.1.3",
     "image-size": "^2.0.2",
     "link-preview-js": "^3.2.0",
     "moment-timezone": "^0.5.33",
+    "mongodb": "^6.20.0",
     "node-webpmux": "^3.2.1",
     "pdfkit": "^0.17.2",
     "syntax-error": "^1.4.0"

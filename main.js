@@ -14,6 +14,7 @@ global.__require = function require(dir = import.meta.url) {
 	return createRequire(dir);
 };
 
+import 'dotenv/config';
 import fs from 'fs';
 import { spawn } from 'child_process';
 import { tmpdir } from 'os';
@@ -23,9 +24,9 @@ import { makeWASocket, protoType, serialize } from './lib/simple.js';
 import chalk from 'chalk';
 import pino from 'pino';
 import syntaxerror from 'syntax-error';
-import Database from 'better-sqlite3';
 
 import useSQLiteAuthState from './lib/useSQLite.js';
+import { connectMongo, saveMongo, closeMongo } from './lib/mongodb.js';
 import { cleanExpired } from './lib/confess.js';
 
 import { Browsers, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } from 'baileys';
@@ -37,52 +38,17 @@ const __dirname = global.__dirname(import.meta.url);
 
 global.prefix = new RegExp('^[' + '‎xzXZ/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']');
 global.db = {
-	sqlite: null,
 	data: null,
 };
 
-global.loadDatabase = function () {
-	if (!global.db.sqlite) {
-		const dbFile = path.resolve('./data/database.db');
-		fs.mkdirSync(path.dirname(dbFile), { recursive: true });
+const mongoUri = process.env.MONGODB_URI;
+const mongoDbName = process.env.MONGODB_DB || 'whatsapp_bot';
+global.db.data = await connectMongo(mongoUri, mongoDbName);
 
-		global.db.sqlite = new Database(dbFile);
-		global.db.sqlite.pragma('journal_mode = WAL');
-		global.db.sqlite.pragma('synchronous = NORMAL');
-		global.db.sqlite.pragma('wal_autocheckpoint = 1000');
-
-		global.db.sqlite.exec(`
-      CREATE TABLE IF NOT EXISTS database (
-        id INTEGER PRIMARY KEY,
-        data TEXT
-      )
-    `);
-	}
-
-	if (global.db.data !== null) return;
-
-	global.db.data = {
-		users: {},
-		chats: {},
-		stats: {},
-		msgs: {},
-		sticker: {},
-		settings: {},
-	};
-
-	const row = global.db.sqlite.prepare('SELECT data FROM database WHERE id = 1').get();
-
-	if (row?.data) {
-		try {
-			Object.assign(global.db.data, JSON.parse(row.data));
-		} catch {
-			console.error('[DB] JSON rusak, reset database');
-		}
-	} else {
-		global.db.sqlite.prepare('INSERT OR IGNORE INTO database (id, data) VALUES (1, ?)').run(JSON.stringify(global.db.data));
-	}
+global.loadDatabase = async () => {
+	if (!global.db.data) global.db.data = await connectMongo(mongoUri, mongoDbName);
+	return global.db.data;
 };
-loadDatabase();
 
 const { state, saveCreds } = await useSQLiteAuthState('sessions');
 const { version } = await fetchLatestWaWebVersion();
@@ -124,9 +90,7 @@ if (!conn.authState.creds.registered) {
 
 if (global.db) {
 	setInterval(() => {
-		if (global.db.data) {
-			global.db.sqlite.prepare('UPDATE database SET data = ? WHERE id = 1').run(JSON.stringify(global.db.data));
-		}
+		if (global.db.data) saveMongo().catch((e) => console.error('[DB] MongoDB save failed:', e));
 
 		if ((global.support || {}).find) {
 			const tmp = [tmpdir(), 'tmp'];
@@ -171,7 +135,7 @@ async function connectionUpdate(update) {
 		await global.reloadHandler(true);
 	}
 
-	if (!global.db.data) await global.loadDatabase();
+	if (!global.db.data) global.db.data = await connectMongo(mongoUri, mongoDbName);
 }
 
 // let strQuot = /(["'])(?:(?=(\\?))\2.)*?\1/
@@ -359,15 +323,20 @@ _quickTest()
 	.then(() => conn.logger.info('☑️ Quick Test Done'))
 	.catch(console.error);
 
-function closeDB() {
+async function closeDB() {
 	try {
-		global.db.sqlite.close();
+		await closeMongo();
 		console.log('Database closed');
 	} catch (e) {
 		console.error(e);
 	}
 }
 process.on('uncaughtException', console.error);
-process.on('exit', closeDB);
-process.on('SIGINT', closeDB);
-process.on('SIGTERM', closeDB);
+process.on('SIGINT', async () => {
+	await closeDB();
+	process.exit(0);
+});
+process.on('SIGTERM', async () => {
+	await closeDB();
+	process.exit(0);
+});
