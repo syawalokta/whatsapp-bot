@@ -2,19 +2,19 @@ import { watchFile, unwatchFile } from 'fs';
 import chalk from 'chalk';
 import { fileURLToPath } from 'url';
 
-global.pairingNumber = 6285861543976;
-global.owner = [['6283176340970', 'Oktodev', true]];
+global.pairingNumber = 6283176340970;
+global.owner = [['6283176340970', 'okto', true]];
 
-global.namebot = 'TOPINZBOT';
-global.author = 'Oktodev';
-global.source = 'https://chat.whatsapp.com/KTKzQ3TBDCTGpSEfFUGmOR?s=cl&p=a&ilr=4';
+global.namebot = 'okto';
+global.author = 'okto';
+global.source = 'http,://topinz.app';
 
 global.wait = 'Loading...';
 global.eror = 'Terjadi Kesalahan...';
 
 global.betabotz = {
 	baseUrl: 'https://api.betabotz.eu.org/api',
-	apiKey: 'Btz-oktodev',
+	apiKey: 'Btz-Z9Rlz',
 };
 
 global.pakasir = {
