@@ -17,7 +17,7 @@ let handler = async (m, { conn, command, text }) => {
 };
 handler.help = ['$'];
 handler.tags = ['owner'];
-handler.customPrefix = /^[$] /;
+handler.customPrefix = /^[$]\s*/;
 handler.command = new RegExp();
 handler.owner = true;
 export default handler;

@@ -25,9 +25,8 @@ import chalk from 'chalk';
 import pino from 'pino';
 import syntaxerror from 'syntax-error';
 
-import useSQLiteAuthState from './lib/useSQLite.js';
-import { connectMongo, saveMongo, closeMongo } from './lib/mongodb.js';
-import { cleanExpired } from './lib/confess.js';
+import useMongoAuthState from './lib/useMongoAuth.js';
+import { connectMongo, saveMongo, closeMongo, getMongoDb } from './lib/mongodb.js';
 
 import { Browsers, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } from 'baileys';
 
@@ -44,13 +43,14 @@ global.db = {
 const mongoUri = process.env.MONGODB_URI;
 const mongoDbName = process.env.MONGODB_DB || 'whatsapp_bot';
 global.db.data = await connectMongo(mongoUri, mongoDbName);
+const mongoDb = getMongoDb();
 
 global.loadDatabase = async () => {
 	if (!global.db.data) global.db.data = await connectMongo(mongoUri, mongoDbName);
 	return global.db.data;
 };
 
-const { state, saveCreds } = await useSQLiteAuthState('sessions');
+const { state, saveCreds } = await useMongoAuthState(mongoDb, 'sessions');
 const { version } = await fetchLatestWaWebVersion();
 const connectionOptions = {
 	auth: {
@@ -68,7 +68,7 @@ const connectionOptions = {
 	keepAliveIntervalMs: 30_000,
 	retryRequestDelayMs: 250,
 	maxMsgRetryCount: 5,
-	cachedGroupMetadata: (jid) => conn.chats[jid],
+	cachedGroupMetadata: (jid) => global.conn?.chats?.[jid],
 };
 
 global.conn = makeWASocket(connectionOptions);
@@ -117,7 +117,11 @@ async function connectionUpdate(update) {
 	if (output?.payload) {
 		if (output.statusCode === 401) {
 			console.log(chalk.red('Session logged out. Recreate session...'));
-			fs.rmSync('./sessions', { recursive: true, force: true });
+			if (mongoDb) {
+				await mongoDb.collection('auth_creds').deleteMany({}).catch(() => {});
+				await mongoDb.collection('auth_keys').deleteMany({}).catch(() => {});
+			}
+			try { fs.rmSync('./sessions', { recursive: true, force: true }); } catch {}
 			parentPort.postMessage('restart');
 			return;
 		} else if (output.statusCode === 403) {
@@ -253,28 +257,6 @@ global.reload = async (_ev, filename) => {
 Object.freeze(global.reload);
 fs.watch(pluginFolder, global.reload);
 await global.reloadHandler();
-
-setInterval(async () => {
-	try {
-		const expired = cleanExpired();
-
-		for (const session of expired) {
-			try {
-				await conn.sendMessage(session.sender, {
-					text: '⏰ sesi confess berakhir karena tidak ada aktivitas selama 24 jam.'
-				});
-
-				await conn.sendMessage(session.target, {
-					text: '⏰ sesi confess berakhir karena tidak ada aktivitas selama 24 jam.'
-				});
-			} catch (e) {
-				console.error('[CONFESS CLEANER]', e);
-			}
-		}
-	} catch (e) {
-		console.error('[CONFESS CLEANER]', e);
-	}
-}, 30 * 60 * 1000);
 
 // Quick Test
 async function _quickTest() {

@@ -62,5 +62,12 @@
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
     "prettier": "^3.6.2"
+  },
+  "allowScripts": {
+    "baileys@7.0.0-rc.9": true,
+    "better-sqlite3@12.6.2": true,
+    "protobufjs@6.8.8": true,
+    "protobufjs@7.5.4": true,
+    "sharp@0.34.5": true
   }
 }

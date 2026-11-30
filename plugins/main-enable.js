@@ -18,8 +18,9 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin }) =
 			break;
 		case 'antidelete':
 		case 'delete':
-			if (m.isGroup && !(isAdmin || isOwner)) return global.dfail('admin', m, conn);
-			chat.delete = isEnable;
+			isAll = true;
+			if (!isOwner) return global.dfail('owner', m, conn);
+			settings.antidelete = isEnable;
 			break;
 		case 'autolevelup':
 			isUser = true;
@@ -67,12 +68,12 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin }) =
 *Untuk Admin Grup:*
 - welcome
 - detect
-- antidelete
 - autodownload
 ${
 	isOwner
 		? `
 *Untuk Owner Bot:*
+- antidelete
 - autoread
 - public
 - anticall

@@ -1,8 +1,9 @@
 export async function before(m, { isAdmin, isOwner, isBotAdmin }) {
-	const user = global.db.data.users[m.sender];
-	const chat = global.db.data.chats[m.chat];
+	const user = global.db.data?.users?.[m.sender];
+	const chat = global.db.data?.chats?.[m.chat];
 
-	if (!m.isBaileys || m.mtype === 'protocolMessage' || m.mtype === 'pollUpdateMessage' || m.mtype === 'reactionMessage') return;
+	if (!user || !chat) return;
+	if (m.isBaileys || m.mtype === 'protocolMessage' || m.mtype === 'pollUpdateMessage' || m.mtype === 'reactionMessage') return;
 	if (!m.msg || !m.message || m.key.remoteJid !== m.chat || user.banned || chat.isBanned) return;
 
 	this.spam = this.spam || {};

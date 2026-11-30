@@ -4,6 +4,20 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import { unwatchFile, watchFile } from 'fs';
 import chalk from 'chalk';
+import { saveViewOnce } from './lib/viewOnceStore.js';
+
+if (!global.msgStore) global.msgStore = new Map();
+if (!global.viewOnceMedia) global.viewOnceMedia = new Map();
+
+function storeRawMessage(msg) {
+	if (!msg?.message || !msg?.key?.id) return;
+	const id = msg.key.id;
+	global.msgStore.set(id, { ...msg, message: { ...msg.message } });
+	if (global.msgStore.size > 500) {
+		const firstKey = global.msgStore.keys().next().value;
+		global.msgStore.delete(firstKey);
+	}
+}
 
 /**
  * Handle messages upsert
@@ -11,6 +25,12 @@ import chalk from 'chalk';
  */
 export async function handler(chatUpdate) {
 	if (!chatUpdate) return;
+	if (Array.isArray(chatUpdate.messages)) {
+		for (const raw of chatUpdate.messages) {
+			storeRawMessage(raw);
+			saveViewOnce(raw).catch((e) => console.error('[ViewOnce Save Error]', e?.message || e));
+		}
+	}
 	this.pushMessage(chatUpdate.messages).catch(console.error);
 	let m = chatUpdate.messages[chatUpdate.messages.length - 1];
 	if (!m) return;
@@ -28,10 +48,13 @@ export async function handler(chatUpdate) {
 
 		const isROwner = [conn.decodeJid(global.conn.user.id), ...global.owner.map(([number]) => number)].map((v) => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
 		const isOwner = isROwner || m.fromMe;
-		const isPrems = isROwner || db.data.users[m.sender]?.premiumTime > 0;
+		const isPrems = isROwner || global.db?.data?.users?.[m.sender]?.premiumTime > 0;
 
-		if (global.db.data.settings[this.user.jid].gconly && !m.isGroup && !isOwner && !isPrems) return;
-		if (!global.db.data.settings[this.user.jid].public && !isOwner && !m.fromMe) return;
+		const botJid = this.user?.jid || (this.user?.id ? this.decodeJid(this.user.id) : null);
+		const botSettings = (botJid && global.db?.data?.settings?.[botJid]) || {};
+
+		if (botSettings.gconly && !m.isGroup && !isOwner && !isPrems) return;
+		if (botSettings.public === false && !isOwner && !m.fromMe) return;
 
 		if (m.isBaileys) return;
 		m.exp += Math.ceil(Math.random() * 10);
@@ -91,26 +114,30 @@ export async function handler(chatUpdate) {
 							: [[[], new RegExp()]]
 			).find((p) => p[1]);
 			if (typeof plugin.before === 'function') {
-				if (
-					await plugin.before.call(this, m, {
-						match,
-						conn: this,
-						participants,
-						groupMetadata,
-						user,
-						bot,
-						isROwner,
-						isOwner,
-						isRAdmin,
-						isAdmin,
-						isBotAdmin,
-						isPrems,
-						chatUpdate,
-						__dirname: ___dirname,
-						__filename,
-					})
-				)
-					continue;
+				try {
+					if (
+						await plugin.before.call(this, m, {
+							match,
+							conn: this,
+							participants,
+							groupMetadata,
+							user,
+							bot,
+							isROwner,
+							isOwner,
+							isRAdmin,
+							isAdmin,
+							isBotAdmin,
+							isPrems,
+							chatUpdate,
+							__dirname: ___dirname,
+							__filename,
+						})
+					)
+						continue;
+				} catch (e) {
+					console.error(`[Plugin Before Error] ${name}:`, e);
+				}
 			}
 			if (typeof plugin !== 'function') continue;
 			if ((usedPrefix = (match[0] || '')[0])) {
@@ -359,27 +386,56 @@ export async function groupsUpdate(groupsUpdate) {
 
 export async function deleteUpdate(message) {
 	try {
-		const { fromMe, id, participant } = message;
-		if (fromMe) return;
-		let msg = this.serializeM(this.loadMessage(id));
-		if (!msg) return;
-		let chat = global.db.data.chats[msg.chat];
-		if (!chat.delete) return;
-		await this.reply(
-			msg.chat,
-			`
-Terdeteksi @${participant.split`@`[0]} telah menghapus pesan
-Untuk mematikan fitur ini, ketik
-*.enable delete*
-`.trim(),
-			msg,
-			{
-				mentions: [participant],
+		if (!message) return;
+		const { fromMe, id, participant, deletedBy } = message;
+		if (fromMe || !id) return;
+
+		const botJid = this.user?.jid || (this.user?.id ? this.decodeJid(this.user.id) : null);
+		const botSettings = (botJid && global.db?.data?.settings?.[botJid]) || {};
+		if (botSettings.antidelete === false) return;
+
+		const loaded = this.loadMessage(id);
+		if (!loaded) return;
+		const msg = this.serializeM(loaded);
+		if (!msg || !msg.message || !msg.chat) return;
+		if (msg.chat === 'status@broadcast' || msg.chat.endsWith('@newsletter')) return;
+
+		const logGroup = global.antiDeleteLogGroup || '9647705931084-1570870960@g.us';
+		const rawActor = deletedBy || participant || msg.sender;
+		const actor = (rawActor && typeof this.getJid === 'function' ? this.getJid(rawActor) : rawActor) || msg.sender;
+		const actorTag = actor ? `@${actor.split('@')[0]}` : 'Seseorang';
+
+		let chatLabel = msg.chat;
+		if (msg.isGroup) {
+			const meta = this.chats?.[msg.chat]?.metadata || (await this.groupMetadata(msg.chat).catch(() => null));
+			chatLabel = meta?.subject ? `Grup: ${meta.subject}` : `Grup: ${msg.chat}`;
+		} else {
+			const cname = typeof this.getName === 'function' ? this.getName(msg.chat) : msg.chat;
+			chatLabel = `Private Chat (${cname})`;
+		}
+
+		const waktu = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+		const infoText = [
+			'🗑️ *ANTI-DELETE LOG*',
+			`👤 *Pelaku:* ${actorTag}`,
+			`💬 *Dari:* ${chatLabel}`,
+			`🕒 *Waktu:* ${waktu} WIB`,
+			`📄 *Tipe:* ${msg.mtype || 'unknown'}`,
+		].join('\n');
+
+		const logMsg = await this.sendMessage(logGroup, {
+			text: infoText,
+			...(actor ? { mentions: [actor] } : {}),
+		});
+
+		await this.copyNForward(logGroup, msg, false, { quoted: logMsg }).catch(async (e) => {
+			console.error('[AntiDelete Forward Error]', e?.message || e);
+			if (msg.text) {
+				await this.sendMessage(logGroup, { text: `📝 *Isi Pesan:*\n${msg.text}` }, { quoted: logMsg }).catch(() => {});
 			}
-		);
-		this.copyNForward(msg.chat, msg).catch((e) => console.log(e, msg));
+		});
 	} catch (e) {
-		console.error(e);
+		console.error('[AntiDelete Error]', e);
 	}
 }
 
